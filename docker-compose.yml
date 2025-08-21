@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  code-assistant-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: code-assistant-dev
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount source code for hot reload
+      - .:/app
+      # Persist virtual environment
+      - code_assistant_venv:/app/.venv
+      # Persist logs
+      - ./logs:/app/logs
+    environment:
+      - DEBUG=true
+      - HOST=0.0.0.0
+      - PORT=8000
+      - LOG_LEVEL=DEBUG
+      - LOG_FILE=/app/logs/app.log
+      # Add your environment variables here
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+      - MAX_HISTORY_LENGTH=${MAX_HISTORY_LENGTH:-10}
+      - CONTEXT_WINDOW=${CONTEXT_WINDOW:-3}
+      - MAX_MESSAGE_LENGTH=${MAX_MESSAGE_LENGTH:-2000}
+    networks:
+      - code-assistant-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    stdin_open: true
+    tty: true
+
+volumes:
+  code_assistant_venv:
+    name: code_assistant_venv
+
+networks:
+  code-assistant-network:
+    name: code-assistant-network
+    driver: bridge

@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  code-assistant:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: code-assistant-prod
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      - DEBUG=false
+      - HOST=0.0.0.0
+      - PORT=8000
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - LOG_FILE=${LOG_FILE:-}
+      # Required environment variables
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - SECRET_KEY=${SECRET_KEY}
+      # Optional configuration
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.0-flash}
+      - MAX_HISTORY_LENGTH=${MAX_HISTORY_LENGTH:-10}
+      - CONTEXT_WINDOW=${CONTEXT_WINDOW:-3}
+      - MAX_MESSAGE_LENGTH=${MAX_MESSAGE_LENGTH:-2000}
+    volumes:
+      # Persist logs if LOG_FILE is set
+      - ./logs:/app/logs:rw
+    networks:
+      - code-assistant-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.5'
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,size=100m
+
+  # Optional: Reverse proxy for production
+  nginx:
+    image: nginx:alpine
+    container_name: code-assistant-nginx
+    ports:
+      - "${NGINX_PORT:-80}:80"
+      - "${NGINX_SSL_PORT:-443}:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - code-assistant
+    networks:
+      - code-assistant-network
+    restart: unless-stopped
+    profiles:
+      - nginx
+
+networks:
+  code-assistant-network:
+    name: code-assistant-prod-network
+    driver: bridge

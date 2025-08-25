@@ -1,13 +1,14 @@
 """
-Enhanced Gemini chatbot with better architecture and features
+Enhanced chatbot with provider abstraction (Gemini, Hugging Face) and token limits
 """
 
 import logging
 from typing import Dict, List, Optional
 
-from google import genai
-
 from .config import Config
+from .providers.base import ProviderInterface
+from .providers.gemini_provider import GeminiProvider
+from .providers.hf_provider import HuggingFaceProvider
 
 logger = logging.getLogger(__name__)
 
@@ -50,17 +51,62 @@ class ConversationHistory:
 
 
 class GeminiChatbot:
-    """Enhanced Gemini chatbot with better architecture"""
+    """Chatbot wrapper that can switch between providers and handle token limits"""
 
     def __init__(self, config: Optional[Config] = None):
-        """Initialize the chatbot"""
         self.config = config or Config.load_config()
-
-        self.client = genai.Client(api_key=self.config.gemini_api_key)
         self.history = ConversationHistory(max_length=self.config.max_history_length)
 
+        # Active provider state
+        self._provider_name: str = ""
+        self._provider_model: str = ""
+        self._provider: Optional[ProviderInterface] = None
+
+        # Initialize default provider
+        self._ensure_provider(
+            self.config.provider, self._get_default_model(self.config.provider)
+        )
+
         logger.info(
-            f"Initialized Gemini chatbot with model: {self.config.gemini_model}"
+            f"Initialized chatbot with provider={self._provider_name} model={self._provider_model}"
+        )
+
+    def _get_default_model(self, provider: str) -> str:
+        if provider == "huggingface":
+            return self.config.huggingface_model
+        return self.config.gemini_model
+
+    def _ensure_provider(self, provider: Optional[str], model: Optional[str]):
+        """Create or update the active provider instance if needed"""
+        provider_to_use = (provider or self.config.provider).lower()
+        model_to_use = model or self._get_default_model(provider_to_use)
+
+        if (
+            self._provider is not None
+            and provider_to_use == self._provider_name
+            and model_to_use == self._provider_model
+        ):
+            return
+
+        if provider_to_use == "gemini":
+            self._provider = GeminiProvider(
+                api_key=self.config.gemini_api_key,
+                model_name=model_to_use,
+                max_output_tokens=self.config.max_output_tokens,
+            )
+        elif provider_to_use == "huggingface":
+            self._provider = HuggingFaceProvider(
+                model_id=model_to_use,
+                auth_token=self.config.huggingface_token,
+                max_output_tokens=self.config.max_output_tokens,
+            )
+        else:
+            raise ValueError("Unsupported provider. Use 'gemini' or 'huggingface'.")
+
+        self._provider_name = provider_to_use
+        self._provider_model = model_to_use
+        logger.info(
+            f"Using provider={self._provider_name} model={self._provider_model}"
         )
 
     async def get_response(
@@ -68,8 +114,10 @@ class GeminiChatbot:
         user_input: str,
         include_history: bool = True,
         system_prompt: Optional[str] = None,
+        provider: Optional[str] = None,
+        model: Optional[str] = None,
     ) -> str:
-        """Get response from Gemini AI"""
+        """Get response from the active AI provider with token handling"""
         # Validate input first - these should be raised to the caller
         if not user_input.strip():
             raise ValueError("User input cannot be empty")
@@ -80,9 +128,11 @@ class GeminiChatbot:
             )
 
         try:
-            # Build prompt with context
-            prompt_parts = []
+            # Select provider/model if overridden
+            self._ensure_provider(provider, model)
 
+            # Build prompt with context
+            prompt_parts: List[str] = []
             if system_prompt:
                 prompt_parts.append(f"System: {system_prompt}")
 
@@ -94,20 +144,23 @@ class GeminiChatbot:
             prompt_parts.append(f"Current question: {user_input}")
             final_prompt = "\n\n".join(prompt_parts)
 
-            logger.debug(f"Sending prompt to Gemini: {final_prompt[:100]}...")
+            # Token handling: trim if needed
+            final_prompt = self._enforce_token_limits(final_prompt)
 
-            # Get response from Gemini
-            response = self.client.models.generate_content(
-                model=self.config.gemini_model, contents=final_prompt
+            logger.debug(
+                f"Sending prompt to {self._provider_name}:{self._provider_model}: {final_prompt[:120]}..."
             )
 
-            assistant_response = response.text
+            # Generate response via provider
+            assistant_response = await self._provider.generate_async(
+                prompt=final_prompt, max_output_tokens=self.config.max_output_tokens
+            )
 
             # Store in history
             self.history.add_exchange(user_input, assistant_response)
 
             logger.info(
-                f"Generated response for user input (length: {len(assistant_response)})"
+                f"Generated response (len={len(assistant_response)}) using {self._provider_name}:{self._provider_model}"
             )
             return assistant_response
 
@@ -121,6 +174,8 @@ class GeminiChatbot:
         user_input: str,
         include_history: bool = True,
         system_prompt: Optional[str] = None,
+        provider: Optional[str] = None,
+        model: Optional[str] = None,
     ) -> str:
         """Synchronous version of get_response for backward compatibility"""
         import asyncio
@@ -132,7 +187,13 @@ class GeminiChatbot:
             asyncio.set_event_loop(loop)
 
         return loop.run_until_complete(
-            self.get_response(user_input, include_history, system_prompt)
+            self.get_response(
+                user_input,
+                include_history=include_history,
+                system_prompt=system_prompt,
+                provider=provider,
+                model=model,
+            )
         )
 
     def clear_history(self):
@@ -144,7 +205,8 @@ class GeminiChatbot:
         """Get conversation statistics"""
         return {
             "total_exchanges": len(self.history),
-            "model": self.config.gemini_model,
+            "provider": self._provider_name,
+            "model": self._provider_model,
             "max_history": self.config.max_history_length,
             "context_window": self.config.context_window,
         }
@@ -153,3 +215,44 @@ class GeminiChatbot:
     def conversation_history(self) -> List[Dict[str, str]]:
         """Get conversation history for backward compatibility"""
         return self.history.messages
+
+    def _enforce_token_limits(self, prompt: str) -> str:
+        """Ensure prompt fits within max_input_tokens using configured strategy"""
+        if not self._provider:
+            return prompt
+
+        max_tokens = self.config.max_input_tokens
+        estimated = self._provider.estimate_tokens(prompt)
+        if estimated <= max_tokens:
+            return prompt
+
+        # Try trimming history first if strategy demands
+        if self.config.token_trim_strategy == "trim_history" and len(self.history) > 0:
+            # Iteratively reduce history window
+            for window in range(max(0, self.config.context_window - 1), -1, -1):
+                context = self.history.get_context(window)
+                parts: List[str] = []
+                # We do not include system prompt here as we don't have it anymore
+                if context:
+                    parts.append(f"Previous conversation:\n{context}")
+                # Keep the last question from the original prompt
+                # Extract user question after last double newline marker
+                question_prefix = "Current question:"
+                last_line = prompt.split("\n\n")[-1]
+                current_question = (
+                    last_line
+                    if last_line.startswith(question_prefix)
+                    else question_prefix
+                )
+                parts.append(current_question)
+                candidate = "\n\n".join(parts)
+                if self._provider.estimate_tokens(candidate) <= max_tokens:
+                    return candidate
+
+        # Fallback: truncate the prompt by characters approximately
+        # Use a rough ratio of 4 chars per token if provider cannot estimate more precisely
+        approx_chars_per_token = 4
+        target_chars = max_tokens * approx_chars_per_token
+        if len(prompt) > target_chars:
+            return prompt[-target_chars:]
+        return prompt

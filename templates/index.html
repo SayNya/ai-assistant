@@ -525,6 +525,13 @@
                     <div class="status-dot"></div>
                     <span>Online</span>
                 </div>
+                <div>
+                    <select id="providerSelect" class="btn btn-secondary" style="height:2.5rem">
+                        <option value="gemini">Gemini</option>
+                        <option value="huggingface">Hugging Face</option>
+                    </select>
+                    <input id="modelInput" class="btn btn-secondary" style="height:2.5rem; width: 280px" placeholder="Model (optional)" />
+                </div>
                 <button class="theme-toggle" onclick="toggleSidebar()" title="Statistics">
                     <i class="fas fa-chart-bar"></i>
                 </button>
@@ -671,7 +678,11 @@
                             'Content-Type': 'application/json',
                             ...(this.sessionId && { 'X-Session-ID': this.sessionId })
                         },
-                        body: JSON.stringify({ message: message })
+                        body: JSON.stringify({ 
+                            message: message,
+                            provider: document.getElementById('providerSelect').value || null,
+                            model: (document.getElementById('modelInput').value || '').trim() || null
+                        })
                     });
 
                     const data = await response.json();

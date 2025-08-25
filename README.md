@@ -1,243 +1,212 @@
-# 🤖 Gemini Code Assistant
+## Gemini Code Assistant
 
-[![Python Version](https://img.shields.io/badge/python-3.13+-blue.svg)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com)
-[![Code Style](https://img.shields.io/badge/code%20style-black-black.svg)](https://github.com/psf/black)
+AI-powered coding assistant chatbot built with FastAPI and Google Gemini, featuring a modern web UI, session-based conversations, configurable history/context windows, and production-ready Docker support.
 
-A powerful, modern AI-powered chatbot built with Google's Gemini AI that helps with coding questions, debugging, and programming advice. Features a beautiful web interface with real-time communication.
-
-## ✨ Features
-
-### 🧠 **AI-Powered Assistance**
-- **Advanced Code Help**: Explanations, debugging, best practices, algorithms
-- **Context Awareness**: Maintains conversation history for better responses
-- **Multi-Language Support**: Help with Python, JavaScript, C++, and more
-- **Real-time Responses**: Fast, accurate answers powered by Gemini 2.0 Flash
-
-### 🖥️ **Web Interface**
-- **Beautiful Web UI**: FastAPI-powered web interface with real-time chat
-- **WebSocket Support**: Real-time communication for instant responses
-- **Mobile Responsive**: Works perfectly on desktop and mobile devices
-
-### 🏗️ **Production-Ready Architecture**
-- **Modular Design**: Clean separation of concerns with proper package structure
-- **Configuration Management**: Environment-based configuration system
-- **Comprehensive Logging**: Structured logging with rotation and levels
-- **Error Handling**: Robust error handling and validation
-
-### 🔒 **Security & Performance**
-- **Secure API Key Management**: Environment-based key management
-- **Input Validation**: Comprehensive input sanitization and validation
-- **Session Management**: Isolated user sessions in web interface
-- **Rate Limiting Ready**: Built for production deployment
-
-## 🚀 Quick Start
-
-### 1. **Installation**
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd code_assistant
-
-# Install dependencies
-uv sync
-# OR
-pip install -e .
-
-# Install development dependencies (optional)
-pip install -e ".[dev]"
-```
-
-### 2. **Configuration**
-
-#### Setup Instructions
-
-#### Manual Setup
-1. Get your API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-2. Create a `.env` file:
-```bash
-GEMINI_API_KEY=your_actual_api_key_here
-SECRET_KEY=your_secret_key_for_sessions
-```
-
-### 3. **Run the Web Interface**
-
-#### 🌐 **Web Interface (FastAPI)**
-```bash
-# Start the web server
-python app.py
-
-# Then open: http://localhost:8000
-```
-
-## 🏗️ Project Structure
-
-```
-code_assistant/
-├── src/                         # Source code package
-│   ├── core/                    # Core business logic
-│   │   ├── chatbot.py          # Enhanced chatbot with async support
-│   │   └── config.py           # Configuration management
-│   ├── web.py                  # FastAPI web interface
-│   ├── main.py                 # Web application entry point
-│   └── utils/                   # Utility modules
-│       ├── logging_config.py   # Logging configuration
-│       └── validators.py       # Input validation
-├── templates/                   # HTML templates
-│   └── index.html              # Modern web interface
-├── static/                      # Static assets (CSS, JS, images)
-├── app.py                       # Main application entry point
-├── pyproject.toml              # Project configuration
-├── .gitignore                  # Git ignore patterns
-└── README.md                   # This file
-```
-
-## 💻 Web Interface Features
-
-### 🎨 **Modern Design**
-- **Beautiful UI**: Clean, modern interface with smooth animations
-- **Responsive Design**: Works perfectly on desktop, tablet, and mobile
-- **Dark/Light Theme**: Automatic theme adaptation
-- **Code Highlighting**: Syntax highlighting for code blocks
-- **Markdown Support**: Rich text formatting in responses
-
-### ⚡ **Real-time Features**
-- **WebSocket Communication**: Instant message delivery
-- **Typing Indicators**: See when AI is processing your request
-- **Live Statistics**: Real-time conversation statistics
-- **Session Management**: Persistent conversations across page reloads
-
-### 🛠️ **Advanced Features**
-- **Code Block Formatting**: Automatic code highlighting with Prism.js
-- **Message History**: Searchable conversation history
-- **Export Conversations**: Download chat history
-- **Keyboard Shortcuts**: Efficient keyboard navigation
-
-## 🔧 Development
-
-
-### **Environment Variables**
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `GEMINI_API_KEY` | *Required* | Your Google Gemini API key |
-| `GEMINI_MODEL` | `gemini-2.0-flash` | Gemini model to use |
-| `HOST` | `0.0.0.0` | Server host address |
-| `PORT` | `8000` | Server port |
-| `DEBUG` | `false` | Enable debug mode |
-| `SECRET_KEY` | *Auto-generated* | Session encryption key |
-| `MAX_HISTORY_LENGTH` | `10` | Maximum conversation history |
-| `CONTEXT_WINDOW` | `3` | Number of previous exchanges for context |
-| `MAX_MESSAGE_LENGTH` | `2000` | Maximum message length |
-| `LOG_LEVEL` | `INFO` | Logging level |
-| `LOG_FILE` | *None* | Log file path (optional) |
-
-## 💡 Usage Examples
-
-### **Web Interface**
-The web interface provides powerful AI assistance with rich features:
-- Real-time typing indicators
-- Code syntax highlighting
-- Conversation history sidebar
-- Mobile-responsive design
-- Session persistence
-
-**Example interaction:**
-- Ask: "Explain Python decorators"
-- Get beautifully formatted responses with syntax highlighting
-- Continue the conversation with context awareness
-
-## 🤝 Example Questions
-
-### **Programming Concepts**
-- "Explain Python decorators with examples"
-- "What's the difference between `==` and `is` in Python?"
-- "How do closures work in JavaScript?"
-
-### **Debugging Help**
-- "Why am I getting IndexError in my loop?"
-- "How do I fix memory leaks in C++?"
-- "My async function isn't working, what's wrong?"
-
-### **Best Practices**
-- "What are Python naming conventions?"
-- "How to structure a REST API?"
-- "Best practices for error handling?"
-
-### **Algorithms & Data Structures**
-- "Explain binary search algorithm"
-- "When should I use a hash table vs array?"
-- "How does quicksort work?"
-
-## 🚀 Deployment
-
-### **🐳 Docker Deployment (Recommended)**
-
-The easiest way to deploy is using Docker:
-
-```bash
-# Development environment
-docker-compose up -d
-
-# Production environment
-docker-compose -f docker-compose.prod.yml up -d
-
-# With nginx reverse proxy
-docker-compose -f docker-compose.prod.yml --profile nginx up -d
-```
-
-📖 **See [DOCKER.md](DOCKER.md) for complete Docker deployment guide**
-
-### **Manual Production Deployment**
-```bash
-# Install production dependencies
-pip install -e .
-
-# Set production environment variables
-export GEMINI_API_KEY=your_api_key
-export SECRET_KEY=your_secret_key
-export DEBUG=false
-
-# Run with gunicorn (recommended)
-pip install gunicorn
-gunicorn -w 4 -k uvicorn.workers.UvicornWorker app:app
-
-# Or run directly
-python app.py
-```
-
-
-## 📝 API Documentation
-
-When running the web interface, automatic API documentation is available at:
-- **Interactive Docs**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-## 🔒 Security
-
-- **API Key Protection**: Keys stored in environment variables only
-- **Input Validation**: Comprehensive input sanitization
-- **Session Security**: Secure session management
-- **Error Handling**: No sensitive data exposed in errors
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature-name`
-3. Make your changes and add tests
-4. Submit a pull request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🆘 Support
-
-- **Documentation**: Check this README and inline code documentation
-- **Issues**: Report bugs and feature requests on GitHub
-- **Configuration Help**: Check README.md for setup instructions
+### Features
+- **Web UI**: Polished chat interface with typing indicators, code highlighting, and sidebar stats (`templates/index.html`)
+- **API + WebSocket**: REST endpoints and `/ws/{session_id}` for real-time chat
+- **Session management**: Per-session chatbot with history limits and context windows
+- **Configurable**: Environment-driven settings via `pydantic-settings`
+- **Structured logging**: Pretty logs in debug, JSON logs in production
+- **Dockerized**: Dev and prod Dockerfiles, compose files, optional Nginx reverse proxy
 
 ---
 
-**Built with ❤️ using Google Gemini AI, FastAPI, and modern Python practices**
+## Quickstart (Windows + uv)
+
+> Requires Python 3.13+. Dependency management uses `uv`.
+
+1) Install `uv` (one-time):
+
+```powershell
+python -m pip install --upgrade uv
+```
+
+2) Clone and enter the project directory:
+
+```powershell
+git clone https://github.com/yourusername/code-assistant.git
+Set-Location code-assistant
+```
+
+3) Create a `.env` with your settings (at least `GEMINI_API_KEY`):
+
+```powershell
+@"
+GEMINI_API_KEY=AIza...your_key
+GEMINI_MODEL=gemini-2.0-flash
+HOST=0.0.0.0
+PORT=8000
+DEBUG=true
+LOG_LEVEL=DEBUG
+SECRET_KEY=dev-secret-key-change-in-production
+MAX_HISTORY_LENGTH=10
+CONTEXT_WINDOW=3
+MAX_MESSAGE_LENGTH=2000
+"@ | Out-File -FilePath .env -Encoding UTF8 -NoNewline
+```
+
+4) Sync dependencies and run the app:
+
+```powershell
+uv sync
+uv run python -m src.main
+```
+
+5) Open the UI: `http://localhost:8000`
+
+---
+
+## Running with Docker
+
+### Development
+
+```powershell
+docker compose up --build
+```
+
+- Mounts source for hot reload
+- Persists virtualenv and logs to volumes
+- App at `http://localhost:8000`
+
+### Production
+
+```powershell
+docker compose -f docker-compose.prod.yml up --build -d
+```
+
+- Exposes port `${PORT:-8000}` → container 8000
+- Health check at `/api/health`
+- Optional Nginx reverse proxy:
+
+```powershell
+docker compose -f docker-compose.prod.yml --profile nginx up --build -d
+```
+
+See `DOCKER.md` for more details if needed.
+
+---
+
+## Configuration
+
+Configuration is loaded from environment variables (and `.env`) via `pydantic-settings` in `src/core/config.py`.
+
+- **GEMINI_API_KEY**: Required. Your Google Gemini API key
+- **GEMINI_MODEL**: Model name (default: `gemini-2.0-flash`)
+- **HOST**: Bind host (default: `0.0.0.0`)
+- **PORT**: Bind port (default: `8000`)
+- **DEBUG**: Enable debug mode (default: `false`)
+- **SECRET_KEY**: Session-related secret (change in production)
+- **LOG_LEVEL**: `DEBUG|INFO|WARNING|ERROR|CRITICAL` (default: `INFO`)
+- **LOG_FILE**: Optional file path for JSON logs
+- **MAX_HISTORY_LENGTH**: Max stored exchanges per session (default: `10`)
+- **CONTEXT_WINDOW**: Prior exchanges included in prompt (default: `3`)
+- **MAX_MESSAGE_LENGTH**: Max input length (default: `2000`)
+
+Debug mode enables pretty console logs; production logs are JSON. If `LOG_FILE` is set, a rotating JSON log handler is added.
+
+---
+
+## API Overview
+
+Base URL is the server root (default `http://localhost:8000`).
+
+- `GET /` → Renders the chat UI
+- `GET /api/health` → Health check
+- `POST /api/chat` → Chat with the assistant
+  - Headers: optional `X-Session-ID: <uuid>`
+  - Body: `{ "message": "your question" }`
+  - Response: `{ "response": string, "history_length": number, "session_id": string }`
+- `POST /api/clear` → Clears session history (header `X-Session-ID` if present)
+- `GET /api/history` → Returns `{ history, count, stats }` for the current session
+- `GET /ws/{session_id}` → WebSocket chat (JSON messages: `{ "message": string }`)
+
+Validation and safety checks live in `src/utils/validators.py`.
+
+---
+
+## Project Structure
+
+```text
+code_assistant/
+  app.py                 # Web-only launcher (runs src.main)
+  pyproject.toml         # Project metadata and dependencies (uv-compatible)
+  uv.lock                # Locked dependencies
+  Dockerfile             # Production image
+  Dockerfile.dev         # Development image
+  docker-compose*.yml    # Dev and prod compose files
+  nginx.conf             # Optional reverse proxy config
+  src/
+    core/
+      config.py          # Env-driven configuration (pydantic-settings)
+      chatbot.py         # Gemini client + conversation history
+    utils/
+      logging_config.py  # Pretty/JSON logging setup
+      validators.py      # Input sanitization and key checks
+    web.py               # FastAPI app, routes, WebSocket, templates/static
+    main.py              # App entry (uvicorn), reload in debug
+  templates/
+    index.html           # Single-page chat UI
+  static/                # (Optional) static assets
+  logs/                  # (Optional) log output directory
+```
+
+---
+
+## Local Development
+
+```powershell
+# Install dependencies
+uv sync
+
+# Run with auto-reload in debug (set DEBUG=true in .env)
+uv run python -m src.main
+
+# Alternatively, run via the project launcher
+uv run python app.py
+```
+
+Set environment variables in PowerShell as needed:
+
+```powershell
+$env:GEMINI_API_KEY = "AIza..."
+$env:DEBUG = "true"
+$env:LOG_LEVEL = "DEBUG"
+```
+
+---
+
+## Logging
+
+- Console uses pretty formatter when `DEBUG=true`
+- File logging (JSON) is enabled when `LOG_FILE` is set; e.g. `logs/app.log`
+
+```powershell
+# Example
+$env:LOG_FILE = "logs/app.log"
+uv run python -m src.main
+```
+
+---
+
+## Troubleshooting
+
+- Missing key: ensure `GEMINI_API_KEY` is set and valid (typically starts with `AIza`)
+- 500 errors: check server logs; ensure outbound network access to Google APIs
+- History not persisting: sessions are in-memory per-process; use sticky sessions or a shared store if you scale out
+- Port in use: change `PORT` in `.env` or free the port
+
+---
+
+## Security Notes
+
+- Never commit real API keys. Use `.env` and secrets stores in production
+- Change `SECRET_KEY` in production
+- Consider enabling the provided Nginx reverse proxy profile with TLS in prod
+
+---
+
+## License
+
+Choose an appropriate license for your use case (MIT/Apache-2.0/etc.) and add it to the repository.
+

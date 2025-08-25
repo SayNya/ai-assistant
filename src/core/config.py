@@ -24,6 +24,16 @@ class Config(BaseSettings):
     gemini_model: str = Field(
         default="gemini-2.0-flash", description="Gemini model to use"
     )
+    provider: str = Field(
+        default="gemini", description="Default provider: 'gemini' or 'huggingface'"
+    )
+    huggingface_token: Optional[str] = Field(
+        default=None, description="Hugging Face API token (optional)"
+    )
+    huggingface_model: str = Field(
+        default="deepseek-ai/DeepSeek-V3.1",
+        description="Default Hugging Face model id",
+    )
 
     # Web Server Configuration
     host: str = Field(default="0.0.0.0", description="Host to bind the web server")
@@ -43,6 +53,16 @@ class Config(BaseSettings):
     )
     max_message_length: int = Field(
         default=2000, description="Maximum length of a single message"
+    )
+    max_input_tokens: int = Field(
+        default=8192, description="Maximum input tokens allowed per request"
+    )
+    max_output_tokens: int = Field(
+        default=1024, description="Maximum output tokens per response"
+    )
+    token_trim_strategy: str = Field(
+        default="trim_history",
+        description="How to handle over-limit prompts: 'trim_history' or 'truncate_input'",
     )
 
     # Logging Configuration
@@ -100,12 +120,16 @@ class Config(BaseSettings):
     def to_dict(self) -> dict:
         """Convert configuration to dictionary, excluding sensitive data"""
         return {
+            "provider": self.provider,
             "gemini_model": self.gemini_model,
+            "huggingface_model": self.huggingface_model,
             "host": self.host,
             "port": self.port,
             "debug": self.debug,
             "max_history_length": self.max_history_length,
             "context_window": self.context_window,
             "max_message_length": self.max_message_length,
+            "max_input_tokens": self.max_input_tokens,
+            "max_output_tokens": self.max_output_tokens,
             "log_level": self.log_level,
         }

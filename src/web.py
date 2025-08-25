@@ -24,6 +24,10 @@ class ChatMessage(BaseModel):
     """Chat message model"""
 
     message: str = Field(..., min_length=1, max_length=2000, description="User message")
+    provider: Optional[str] = Field(
+        default=None, description="Provider to use: 'gemini' or 'huggingface'"
+    )
+    model: Optional[str] = Field(default=None, description="Model name / id to use")
 
 
 class ChatResponse(BaseModel):
@@ -111,7 +115,11 @@ class WebInterface:
             session_id, chatbot = self._get_or_create_session(session_id)
 
             try:
-                response = await chatbot.get_response(message.message)
+                response = await chatbot.get_response(
+                    message.message,
+                    provider=message.provider,
+                    model=message.model,
+                )
 
                 return ChatResponse(
                     response=response,
